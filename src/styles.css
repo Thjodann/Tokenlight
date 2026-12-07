@@ -337,3 +337,17 @@ body[data-dashboard=true] #main{padding:0;overflow:hidden;scrollbar-gutter:auto}
 .allotment-ring[data-allowance-state="warning"] .allotment-fill,.allotment-ring[data-allowance-state="critical"] .allotment-fill,.dial-ring[data-allowance-state="warning"] .dial-fill,.dial-ring[data-allowance-state="critical"] .dial-fill { stroke: var(--allowance-severity); }
 .metric-limit[data-allowance-state="warning"] .metric-limit-fill,.metric-limit[data-allowance-state="critical"] .metric-limit-fill { fill: var(--allowance-severity); }
 .monitor-allowance-mode { color: var(--muted); font-size: 8px; }
+
+/* Daily activity · All sources: small multiples on one day axis, never a summed total. */
+.desk-strips{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;margin:6px 0 4px;overflow:auto;scrollbar-width:thin}
+.desk-strip{flex:1 1 0;min-height:14px;max-height:64px;align-items:end;font-size:9px;font-variant-numeric:tabular-nums}
+.desk-strip-name{align-self:end;line-height:1.1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--source-accent,var(--accent));padding-left:6px}
+.desk-strip svg{display:block;width:100%;height:100%;min-height:12px;overflow:visible}
+.desk-strip svg path{stroke:var(--line);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+.desk-strip svg path.desk-strip-missing{stroke:var(--muted);stroke-dasharray:2 4;opacity:.55}
+.desk-strip rect{fill:var(--source-accent,var(--accent))}
+.desk-strip-peak{align-self:end;line-height:1.1;text-align:right;color:var(--ink);white-space:nowrap}
+.desk-strip-peak small{font-size:8px;color:var(--muted)}
+.desk-strip[data-empty] .desk-strip-name{color:var(--muted)}
+.desk-strip,.desk-strip-axis{display:grid;grid-template-columns:minmax(64px,92px) minmax(0,1fr) minmax(52px,72px);gap:10px}
+.desk-strip-axis{flex:none}

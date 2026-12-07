@@ -40,3 +40,23 @@ test('chart selection stays within active filter and missing history is explicit
   assert.match(rendered,/Daily history unavailable/);assert.match(rendered,/Stale reading/);
   assert.doesNotMatch(rendered,/<script>/);assert.match(rendered,/&lt;script&gt;/);
 });
+test('daily activity All sources keeps each unit on its own row and leaves gaps unreported', () => {
+  const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7);
+  const cards = demoCards(month).map(c => c.id === 'cursor' ? { ...c, daily: [] } : c);
+  const s = { month, settings: {}, demo: true, cards };
+  const html = desktopView(s, 'overview', '', 'all');
+  assert.match(html, /<option value="all" selected>All sources<\/option>/);
+  assert.equal((html.match(/class="desk-strip"/g) || []).length, cards.length);
+  assert.match(html, /data-source="elevenlabs"[^]*?<small>credits<\/small>/);
+  assert.match(html, /data-source="devin"[^]*?<small>acus<\/small>/);
+  assert.match(html, /data-source="cursor" data-empty>[^]*?desk-strip-missing[^]*?not reported/);
+  assert.match(html, /Rows are not summed/);
+  assert.doesNotMatch(html, /class="desk-chart"/);
+  assert.match(html, /UTC \/ PT · gaps are unreported/);
+  // Each row is on its own scale: the tallest day of every reporting row fills the strip.
+  for (const strip of html.match(/<div class="desk-strip" [^]*?<\/div>/g).filter(r => !r.includes('data-empty'))) assert.match(strip, /y="2" width="10" height="20"/);
+  // The single-source picker is unchanged and All is not offered when only one source is in view.
+  assert.match(desktopView(s, 'overview', '', 'codex'), /class="desk-chart"/);
+  const one = { ...s, cards: [cards[0]] };
+  assert.doesNotMatch(desktopView(one, 'overview', '', 'all'), /value="all"|desk-strip/);
+});
