@@ -337,3 +337,14 @@ body[data-dashboard=true] #main{padding:0;overflow:hidden;scrollbar-gutter:auto}
 .allotment-ring[data-allowance-state="warning"] .allotment-fill,.allotment-ring[data-allowance-state="critical"] .allotment-fill,.dial-ring[data-allowance-state="warning"] .dial-fill,.dial-ring[data-allowance-state="critical"] .dial-fill { stroke: var(--allowance-severity); }
 .metric-limit[data-allowance-state="warning"] .metric-limit-fill,.metric-limit[data-allowance-state="critical"] .metric-limit-fill { fill: var(--allowance-severity); }
 .monitor-allowance-mode { color: var(--muted); font-size: 8px; }
+
+/* Daily activity · All sources: token sources stacked per day; other units only in the key. */
+.desk-history{--src-codex:light-dark(#167962,#84d6bb);--src-openai:light-dark(#62b39b,#2f8f74);--src-claude:light-dark(#b05939,#edaf8e);--src-anthropic:light-dark(#e09a78,#a8583a);--src-cursor:light-dark(#7950ba,#c9b1fa);--src-ollama:light-dark(#93680d,#e8c96b);--src-elevenlabs:light-dark(#356fb5,#9dc5fc);--src-devin:var(--ink)}
+.desk-history [data-source=codex]{--src:var(--src-codex)}.desk-history [data-source=openai]{--src:var(--src-openai)}.desk-history [data-source=claude]{--src:var(--src-claude)}.desk-history [data-source=anthropic]{--src:var(--src-anthropic)}.desk-history [data-source=cursor]{--src:var(--src-cursor)}.desk-history [data-source=ollama]{--src:var(--src-ollama)}.desk-history [data-source=elevenlabs]{--src:var(--src-elevenlabs)}.desk-history [data-source=devin]{--src:var(--src-devin)}
+.desk-chart-stacked .desk-stack rect{fill:var(--src,var(--muted));stroke:var(--panel);stroke-width:.6px;vector-effect:non-scaling-stroke}
+.desk-keys{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font-size:9px;color:var(--ink);flex:none;font-variant-numeric:tabular-nums}
+.desk-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.desk-key i{width:8px;height:8px;border-radius:2px;background:var(--src,var(--muted))}
+.desk-key[data-separate] i{background:none;border:1.5px solid var(--src,var(--muted))}
+.desk-key b{font-weight:500;color:var(--muted)}
+.desk-key-group{color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.06em;padding-left:6px;border-left:1px solid var(--line)}

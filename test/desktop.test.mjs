@@ -40,3 +40,25 @@ test('chart selection stays within active filter and missing history is explicit
   assert.match(rendered,/Daily history unavailable/);assert.match(rendered,/Stale reading/);
   assert.doesNotMatch(rendered,/<script>/);assert.match(rendered,/&lt;script&gt;/);
 });
+test('daily activity All sources stacks token sources and keeps other units beside the chart', () => {
+  const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7), first = month + '-01';
+  const day = (value, date = first) => [{ date, value }];
+  const cards = demoCards(month).map(c => ({
+    codex: { ...c, daily: day(300) }, claude: { ...c, daily: day(100) }, cursor: { ...c, daily: [] }, openai: { ...c, daily: [] },
+    anthropic: { ...c, daily: [] }, elevenlabs: { ...c, daily: day(9000) }, ollama: { ...c, daily: [] }, devin: { ...c, daily: day(4) } }[c.id] || c));
+  const s = { month, settings: {}, demo: true, cards };
+  const html = desktopView(s, 'overview', '', 'all');
+  assert.match(html, /<option value="all" selected>All sources<\/option>/);
+  // One stacked bar: 300 + 100 tokens. Credits and ACUs are never added to it.
+  assert.match(html, /400 tokens \/ day · stacked by source/);
+  assert.equal((html.match(/<g class="desk-stack">/g) || []).length, 1);
+  assert.match(html, /<rect data-source="codex" x="[^"]+" y="36" width="10" height="84"\/><rect data-source="claude" x="[^"]+" y="8" width="10" height="28"\/>/);
+  assert.doesNotMatch(html, /<rect data-source="(elevenlabs|devin)"/);
+  assert.match(html, /Not tokens<\/span>[^]*?ElevenLabs <b>9K credits peak<\/b>[^]*?Devin <b>4 acus peak · PT<\/b>/);
+  // Sources without a reading that day are named as not reported, never drawn as zero.
+  assert.match(html, /No daily history<\/span>[^]*?Cursor <b>(not|none) reported<\/b>/);
+  assert.match(html, /never added/);
+  // The single-source picker is unchanged and All is not offered when only one source is in view.
+  assert.match(desktopView(s, 'overview', '', 'codex'), /class="desk-chart"/);
+  assert.doesNotMatch(desktopView({ ...s, cards: [cards[0]] }, 'overview', '', 'all'), /value="all"|desk-stack/);
+});
