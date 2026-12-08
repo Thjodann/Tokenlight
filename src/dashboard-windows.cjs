@@ -4,6 +4,7 @@ const DASHBOARD_COLOR_MODES = ['inherit', 'light', 'dark'];
 // Window identity, display state and IPC authority live in the main process.
 const PROVIDERS = Object.freeze({ openai: 'OpenAI', anthropic: 'Anthropic', cursor: 'Cursor', elevenlabs: 'ElevenLabs', ollama: 'Ollama', devin: 'Devin' });
 const SOURCE_PROVIDER = Object.freeze({ codex: 'openai', openai: 'openai', claude: 'anthropic', anthropic: 'anthropic', cursor: 'cursor', elevenlabs: 'elevenlabs', ollama: 'ollama', devin: 'devin' });
+const providerLabels = snapshot => snapshot?.cursorName ? { ...PROVIDERS, cursor: snapshot.cursorName } : PROVIDERS;
 const validProvider = id => typeof id === 'string' && Object.hasOwn(PROVIDERS, id);
 const interfaceColors = value => value && typeof value.surface === 'string' && typeof value.accent === 'string' ? { surface: value.surface, accent: value.accent } : null;
 class DashboardWindows {
@@ -56,7 +57,7 @@ class DashboardWindows {
   rollover(month) { for (const e of this.entries.values()) if (e.followCurrent) e.month = month; }
   months() { return [...new Set([...this.entries.values()].map(e => e.month))]; }
   snapshot(entry, snapshot) {
-    const presentation = { dashboard: entry.dashboard, kiosk: entry.kiosk, view: entry.view, ...(entry.dashboard ? { id: entry.id, provider: entry.provider, providers: PROVIDERS, colorMode: entry.colorMode, interfaceColors: entry.interfaceColors, interfaceColorsCustom: !!entry.interfaceColors } : {}) };
+    const presentation = { dashboard: entry.dashboard, kiosk: entry.kiosk, view: entry.view, ...(entry.dashboard ? { id: entry.id, provider: entry.provider, providers: providerLabels(snapshot), colorMode: entry.colorMode, interfaceColors: entry.interfaceColors, interfaceColorsCustom: !!entry.interfaceColors } : {}) };
     const inheritedDark = snapshot.appearance?.dark === true;
     const appearance = { ...snapshot.appearance, dark: entry.dashboard && entry.colorMode !== 'inherit' ? entry.colorMode === 'dark' : inheritedDark };
     if (entry.dashboard && entry.view === 'providers') {
@@ -64,7 +65,7 @@ class DashboardWindows {
       const cards = snapshot.cards.filter(c => Object.hasOwn(SOURCE_PROVIDER, c.id) && SOURCE_PROVIDER[c.id] === entry.provider).map(c => Object.fromEntries(fields.filter(k => Object.hasOwn(c, k)).map(k => [k, c[k]])));
       return { version: snapshot.version, month: snapshot.month, demo: snapshot.demo, appearance, cards,
         settings: { showRemainingAllowance: snapshot.settings.showRemainingAllowance, interfaceColors: snapshot.settings.interfaceColors || null, accountProfiles: Object.fromEntries(cards.map(c => [c.id, snapshot.settings.accountProfiles?.[c.id] || {}])) },
-        presentation: { ...presentation, provider: entry.provider, providers: PROVIDERS } };
+        presentation: { ...presentation, provider: entry.provider, providers: providerLabels(snapshot) } };
     }
     if (!entry.dashboard) return { ...snapshot, presentation };
     const { secretsPath, savedKeys, ...settings } = snapshot.settings;

@@ -33,6 +33,7 @@ const updateWindowBackgrounds = () => {
 const { createClaudeLogin } = require('./claude-login.cjs');
 const { mainDashboardOpener, createStatusBar } = require('./status-bar.cjs');
 const { Updates, updateMenuItems, RELEASES } = require('./updater.cjs');
+const { cursorName, renameCard, normalizeCursorRename } = require('./cursor-name.cjs');
 const { ALERT_CHOICES: USAGE_ALERT_CHOICES, normalizeThresholds: normalizeAlertThresholds } = require('./usage-alert-levels.cjs');
 
 if (process.env.TOKENLIGHT_PROFILE && path.isAbsolute(process.env.TOKENLIGHT_PROFILE)) app.setPath('userData', process.env.TOKENLIGHT_PROFILE);
@@ -61,6 +62,7 @@ class Service {
     this.settings.reliefNotes = this.settings.reliefNotes !== false;
     if (!this.settings.reliefWalls || typeof this.settings.reliefWalls !== 'object' || Array.isArray(this.settings.reliefWalls)) this.settings.reliefWalls = {};
     this.settings.usageAlerts = this.settings.usageAlerts !== false;
+    this.settings.cursorAsGrokBuild = normalizeCursorRename(this.settings.cursorAsGrokBuild);
     this.settings.usageAlertThresholds = normalizeAlertThresholds(this.settings.usageAlertThresholds);
     if (!this.settings.usageAlertMemory || typeof this.settings.usageAlertMemory !== 'object' || Array.isArray(this.settings.usageAlertMemory)) this.settings.usageAlertMemory = {};
     this.cache = await this.read('usage-cache.json', {});
@@ -83,8 +85,10 @@ class Service {
       return { ...source, ...(showCache ? cached : {}), status: this.busy.has(key) ? 'refreshing' : error ? showCache ? 'stale' : 'setup' : showCache ? 'ready' : 'unconnected', error: error?.message || null, errorCode: error?.code, retryAt: error?.retryAt,
         monthlyTarget: this.settings.targets[source.id] || null };
     });
+    const cursorTitle = cursorName(this.settings);
+    const namedCards = cards.map(card => renameCard(card, cursorTitle));
     const devinLinks = this.demo ? { api: true, account: true } : { api: Boolean(this.vault.devin) || this.devinFileLinks.api === true, account: Boolean(this.vault.devinQuota) || this.devinFileLinks.account === true };
-    return { updates: updates?.snapshot() || null, month, demo: this.demo, cards, version: app.getVersion(), updatedAt: Date.now(), fileError: this.demo ? null : this.fileError, vaultError: this.demo ? null : this.vaultError, devinLinks,
+    return { updates: updates?.snapshot() || null, month, demo: this.demo, cards: namedCards, cursorName: cursorTitle, version: app.getVersion(), updatedAt: Date.now(), fileError: this.demo ? null : this.fileError, vaultError: this.demo ? null : this.vaultError, devinLinks,
       claudeSignIn: this.demo ? null : this.claudeSignIn || null, devinQuotaSignIn: this.demo ? null : this.devinQuotaSignIn || null, appearance: { dark: nativeTheme.shouldUseDarkColors },
       settings: sample ? demoData.demoSettings(this.settings, sample) : { secretsPath: this.settings.secretsPath, refreshMinutes: this.settings.refreshMinutes, showRemainingAllowance: this.settings.showRemainingAllowance, colorMode: this.settings.colorMode, interfaceColors: this.settings.interfaceColors || null, layoutMode: this.settings.layoutMode, accountProfiles: this.settings.accountProfiles || {}, targets: this.settings.targets, savedKeys: Object.keys(this.vault) } };
   }
@@ -165,6 +169,17 @@ class Service {
     this.emit();
     return this.snapshot();
   }
+  async setCursorAsGrokBuild(enabled) {
+    if (typeof enabled !== 'boolean') throw new Error('Choose whether Cursor is shown as Grok Build.');
+    const previous = this.settings.cursorAsGrokBuild;
+    this.settings.cursorAsGrokBuild = enabled;
+    try { await this.persist('settings.json', this.settings); }
+    catch (error) { this.settings.cursorAsGrokBuild = previous; throw error; }
+    const item = Menu.getApplicationMenu?.()?.getMenuItemById('cursor-grok-build');
+    if (item) item.checked = enabled;
+    this.emit();
+    return this.snapshot();
+  }
   async setUsageAlerts(enabled) {
     if (typeof enabled !== 'boolean') throw new Error('Choose whether usage alerts are on or off.');
     const previous = this.settings.usageAlerts;
@@ -207,7 +222,7 @@ class Service {
     }
     const source = model.SOURCES.find(s => s.id === sourceId);
     const prior = this.settings.reliefWalls?.[sourceId];
-    const { memory, note } = update({ id: sourceId, title: source?.title || sourceId, windows: result.windows, paidUsage: result.paidUsage }, prior);
+    const { memory, note } = update({ id: sourceId, title: renameCard(source, cursorName(this.settings))?.title || sourceId, windows: result.windows, paidUsage: result.paidUsage }, prior);
     this.settings.reliefWalls = { ...(this.settings.reliefWalls || {}), [sourceId]: memory };
     try { await this.persist('settings.json', this.settings); }
     catch {
@@ -227,7 +242,7 @@ class Service {
     const source = model.SOURCES.find(s => s.id === sourceId);
     const prior = this.settings.usageAlertMemory?.[sourceId];
     // Levels are tracked even while alerts are off, so turning them back on does not replay old crossings.
-    const { memory, note } = update({ id: sourceId, title: source?.title || sourceId, windows: result.windows }, prior, this.settings.usageAlertThresholds);
+    const { memory, note } = update({ id: sourceId, title: renameCard(source, cursorName(this.settings))?.title || sourceId, windows: result.windows }, prior, this.settings.usageAlertThresholds);
     this.settings.usageAlertMemory = { ...(this.settings.usageAlertMemory || {}), [sourceId]: memory };
     try { await this.persist('settings.json', this.settings); }
     catch {
@@ -498,6 +513,7 @@ app.whenReady().then(async () => {
       { id: 'refresh-usage', label: 'Refresh usage', accelerator: 'CmdOrCtrl+R', click: () => { const e = focused(); if (e && !e.dashboard) void service.refresh(null, true); } },
       { id: 'mini-layout', label: 'Mini dashboard', accelerator: 'CmdOrCtrl+Shift+M', type: 'checkbox', checked: service.settings.layoutMode === 'mini', click: item => { const e = focused(); if (e && !e.dashboard) void service.setLayoutMode(item.checked ? 'mini' : 'dashboard'); } },
       { id: 'relief-notes', label: 'Relief notes', type: 'checkbox', checked: service.settings.reliefNotes !== false, click: item => { void service.setReliefNotes(item.checked).catch(() => { item.checked = service.settings.reliefNotes !== false; }); } },
+      { id: 'cursor-grok-build', label: 'Show Cursor as Grok Build', type: 'checkbox', checked: service.settings.cursorAsGrokBuild !== false, click: item => { void service.setCursorAsGrokBuild(item.checked).catch(() => { item.checked = service.settings.cursorAsGrokBuild !== false; }); } },
       { id: 'usage-alerts', label: 'Usage alerts', type: 'checkbox', checked: service.settings.usageAlerts !== false, click: item => { void service.setUsageAlerts(item.checked).catch(() => { item.checked = service.settings.usageAlerts !== false; }); } },
       { id: 'usage-alert-thresholds', label: 'Usage alert thresholds', submenu: USAGE_ALERT_CHOICES.map(threshold => ({ id: `usage-alert-${threshold}`, label: `${threshold}% used`, type: 'checkbox', checked: service.settings.usageAlertThresholds.includes(threshold), click: item => { void service.setUsageAlertThreshold(threshold, item.checked).catch(() => { item.checked = service.settings.usageAlertThresholds.includes(threshold); }); } })) },
       { id: 'appearance-menu', label: 'Appearance', submenu: MODES.map(mode => ({ id: `appearance-${mode}`, label: mode === 'auto' ? 'Auto — follow system' : mode === 'dark' ? 'Dark' : 'Light', type: 'radio', checked: service.settings.colorMode === mode, click: () => { const e = focused(); if (e && !e.dashboard) void service.setColorMode(mode); } })) }, { role: 'togglefullscreen' }] }, { role: 'windowMenu' }

@@ -1,6 +1,7 @@
 import { providerFor } from './provider-branding.mjs';
 
-const names = { openai: 'OpenAI', anthropic: 'Anthropic', cursor: 'Cursor', elevenlabs: 'ElevenLabs', ollama: 'Ollama Cloud', devin: 'Devin' };
+// Cursor's group takes its card title, which follows the Grok Build name setting.
+const names = { openai: 'OpenAI', anthropic: 'Anthropic', elevenlabs: 'ElevenLabs', ollama: 'Ollama Cloud', devin: 'Devin' };
 // Presentation grouping only: retain each original source and its reporting scope.
 export function providerGroups(cards) {
   const groups = new Map();
