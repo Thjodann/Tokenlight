@@ -61,6 +61,10 @@ Mac App Store feasibility is tracked locally in Beads as `tokenlight-fua`. All s
 
 Ollama Cloud is the seventh source. Set OLLAMA_CLOUD_API_KEY (or OLLAMA_API_KEY) in your secrets file, or save a key in Connections. It reads only the official usage and balance APIs. Calendar-month token totals combine available daily buckets with previously retained days; incomplete coverage is labeled. Included credits follow the provider billing period and purchased credits are separate. Legacy plans may provide request counts and session/weekly limits without token totals.
 
+## Cursor shown as Grok Build
+
+Cursor now ships as Grok Build, so Tokenlight labels the source Grok Build by default: cards, groups, dashboard choices, notifications and connection messages. Turn off **View → Show Cursor as Grok Build** to restore the Cursor name; the change applies right away and is saved for next launch. Only display text changes. The `cursor` source id, saved settings, cached readings, the dashboard endpoint and Cursor's local session files keep their original names.
+
 ## Cursor allowance pools
 
 Cursor cards show Grok / Composer and Third-party models as independent billing-cycle allowances when the dashboard reports them. Percentages come directly from `autoPercentUsed` and `apiPercentUsed`, without combining them or inferring limits from model names. The calendar-month token total remains separate. Older summaries exposing only `totalPercentUsed` retain the generic billing-cycle indicator; missing pool values are never inferred as zero. This personal dashboard interface is subject to change.
